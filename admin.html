@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Админ‑панель</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .form-grid { display:grid; gap:10px; margin-bottom:16px; }
+    .form-grid input { padding:10px; border:1px solid #ccc; border-radius:8px; }
+    .btn { padding:10px 14px; background:#2563eb; color:#fff; border:0; border-radius:8px; cursor:pointer; }
+    .btn.del { background:#ef4444; }
+    .search-box { margin: 20px 0; }
+    .search-box input { width:100%; padding:10px; border:1px solid #ccc; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Админ‑панель</h1>
+
+    <form id="addForm" class="card">
+      <div class="form-grid">
+        <input type="text" id="name" placeholder="Имя" required />
+        <input type="text" id="phone" placeholder="Телефон" />
+        <input type="email" id="email" placeholder="Email" />
+        <input type="text" id="address" placeholder="Адрес" />
+      </div>
+      <button class="btn" type="submit">Добавить</button>
+    </form>
+
+    <!-- Поиск -->
+    <div class="search-box">
+      <input type="search" id="search" placeholder="Поиск по имени, телефону, email или адресу...">
+    </div>
+
+    <section id="list" class="results"></section>
+  </main>
+
+  <script>
+    const form = document.getElementById('addForm');
+    const listEl = document.getElementById('list');
+    const searchInput = document.getElementById('search');
+
+    let items = JSON.parse(localStorage.getItem('items') || '[]');
+    let filter = '';
+
+    function save() {
+      localStorage.setItem('items', JSON.stringify(items));
+    }
+
+    function safe(v) {
+      const d = document.createElement('div');
+      d.textContent = v == null ? '' : String(v);
+      return d.innerHTML;
+    }
+
+    function render() {
+      const q = filter.trim().toLowerCase();
+      const filtered = q
+        ? items.filter(it =>
+            [it.name, it.phone, it.email, it.address]
+              .filter(Boolean)
+              .some(val => val.toLowerCase().includes(q))
+          )
+        : items;
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty">Ничего не найдено</div>';
+        return;
+      }
+      listEl.innerHTML = filtered.map((item, idx) => `
+        <article class="card">
+          <h3 class="card-title">${safe(item.name)}</h3>
+          <div class="card-sub">${[item.phone, item.email].filter(Boolean).map(safe).join(' • ')}</div>
+          ${item.address ? `<dl class="kv"><dt>Адрес:</dt><dd>${safe(item.address)}</dd></dl>` : ''}
+          <button class="btn del" data-idx="${idx}">Удалить</button>
+        </article>
+      `).join('');
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const item = {
+        name: form.name.value.trim(),
+        phone: form.phone.value.trim(),
+        email: form.email.value.trim(),
+        address: form.address.value.trim()
+      };
+      if (!item.name) return;
+      items.unshift(item);
+      save();
+      form.reset();
+      render();
+    });
+
+    listEl.addEventListener('click', e => {
+      if (e.target.matches('button.del')) {
+        const idx = e.target.dataset.idx;
+        items.splice(idx, 1);
+        save();
+        render();
+      }
+    });
+
+    searchInput.addEventListener('input', e => {
+      filter = e.target.value;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
